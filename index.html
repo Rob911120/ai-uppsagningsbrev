@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>AI Uppsagningsbrev</title>
-  <meta name="description" content="Genererar korrekta uppsagningsbrev for anstallda. Uppsagningstid, formkrav, checklista.">
+  <meta name="description" content="Generera korrekt uppsagningsbrev med ratt uppsagningstid, formkrav och checklista.">
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #0f172a; color: #e2e8f0; min-height: 100vh; }
@@ -12,43 +12,289 @@
     h1 { font-size: 2rem; margin-bottom: 0.5rem; background: linear-gradient(135deg, #38bdf8, #818cf8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
     .subtitle { color: #94a3b8; margin-bottom: 2rem; }
     .form-group { margin-bottom: 1.5rem; }
-    label { display: block; font-weight: 600; margin-bottom: 0.5rem; color: #cbd5e1; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    label { display: block; font-weight: 600; margin-bottom: 0.5rem; color: #cbd5e1; font-size: 0.9rem; }
     input, textarea, select { width: 100%; padding: 0.75rem; border: 1px solid #334155; border-radius: 8px; background: #1e293b; color: #e2e8f0; font-size: 1rem; }
-    textarea { min-height: 120px; resize: vertical; }
-    button { background: linear-gradient(135deg, #3b82f6, #8b5cf6); color: white; border: none; padding: 0.75rem 2rem; border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer; width: 100%; }
+    textarea { min-height: 80px; resize: vertical; }
+    select { cursor: pointer; }
+    button { background: linear-gradient(135deg, #3b82f6, #8b5cf6); color: white; border: none; padding: 0.75rem 2rem; border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer; width: 100%; margin-top: 0.5rem; }
     button:hover { opacity: 0.9; }
-    .result { margin-top: 2rem; padding: 1.5rem; background: #1e293b; border-radius: 12px; border: 1px solid #334155; display: none; }
-    .result h2 { font-size: 1.2rem; margin-bottom: 1rem; color: #38bdf8; }
-    .result-content { white-space: pre-wrap; line-height: 1.6; }
+    .result { margin-top: 2rem; display: none; }
+    .result-section { padding: 1.5rem; background: #1e293b; border-radius: 12px; border: 1px solid #334155; margin-bottom: 1rem; }
+    .result-section h2 { font-size: 1.1rem; margin-bottom: 1rem; color: #38bdf8; }
+    .letter { white-space: pre-wrap; line-height: 1.8; font-size: 0.95rem; }
+    .info-box { background: #1e3a5f; border: 1px solid #2563eb; border-radius: 8px; padding: 1rem; margin-bottom: 1rem; }
+    .info-box h3 { color: #60a5fa; font-size: 0.95rem; margin-bottom: 0.5rem; }
+    .info-box p, .info-box li { font-size: 0.9rem; color: #93c5fd; line-height: 1.6; }
+    .info-box ul { padding-left: 1.2rem; }
+    .warn-box { background: #3b1f1f; border: 1px solid #dc2626; border-radius: 8px; padding: 1rem; margin-bottom: 1rem; }
+    .warn-box h3 { color: #f87171; font-size: 0.95rem; margin-bottom: 0.5rem; }
+    .warn-box p { font-size: 0.9rem; color: #fca5a5; }
+    .checklist { list-style: none; padding: 0; }
+    .checklist li { padding: 0.4rem 0; font-size: 0.9rem; }
+    .checklist li::before { content: "\2610 "; color: #60a5fa; }
+    .btn-copy { background: #334155; color: #e2e8f0; border: 1px solid #475569; padding: 0.5rem 1rem; border-radius: 6px; font-size: 0.85rem; cursor: pointer; margin-top: 0.5rem; width: auto; }
+    .btn-copy:hover { background: #475569; }
+    .helper { font-size: 0.8rem; color: #64748b; margin-top: 0.25rem; }
+    @media print { body { background: white; color: black; } .container { max-width: 100%; } button, .btn-copy, .info-box, .warn-box, .subtitle { display: none; } .result-section { border: none; background: none; } .letter { font-family: "Times New Roman", serif; font-size: 12pt; } }
+    @media (max-width: 600px) { .form-row { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
   <div class="container">
     <h1>AI Uppsagningsbrev</h1>
-    <p class="subtitle">Genererar korrekta uppsagningsbrev for anstallda. Uppsagningstid, formkrav, checklista.</p>
+    <p class="subtitle">Generera korrekt uppsagningsbrev med ratt uppsagningstid och formkrav enligt LAS.</p>
 
     <form id="mainForm">
-      <div class="form-group">
-        <label for="input1">Input</label>
-        <textarea id="input1" placeholder="Beskriv ditt arende..."></textarea>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="name">Ditt namn</label>
+          <input type="text" id="name" placeholder="Anna Andersson" required>
+        </div>
+        <div class="form-group">
+          <label for="employer">Arbetsgivare</label>
+          <input type="text" id="employer" placeholder="Foretaget AB" required>
+        </div>
       </div>
-      <button type="submit">Generera</button>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="role">Din befattning</label>
+          <input type="text" id="role" placeholder="Projektledare">
+        </div>
+        <div class="form-group">
+          <label for="startDate">Anstallningsdatum</label>
+          <input type="date" id="startDate" required>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="employmentType">Anstallningsform</label>
+          <select id="employmentType">
+            <option value="tillsvidare">Tillsvidareanstallning</option>
+            <option value="visstid">Visstidsanstallning</option>
+            <option value="prov">Provanstallning</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="lastDay">Onskat sista arbetsdag</label>
+          <input type="date" id="lastDay">
+          <p class="helper">Lamna tomt for automatisk berakning</p>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="reason">Anledning (valfritt, visas ej i brevet)</label>
+        <select id="reason">
+          <option value="none">Valj inte att ange</option>
+          <option value="nytt_jobb">Nytt jobb</option>
+          <option value="flytt">Flytt till annan ort</option>
+          <option value="studier">Studier</option>
+          <option value="privat">Privata skal</option>
+          <option value="pension">Pension</option>
+          <option value="annat">Annat</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="extra">Ovriga onskemall (valfritt)</label>
+        <textarea id="extra" placeholder="T.ex. onskar bli befriad fran arbetsplikt, semesterdagar att ta ut..."></textarea>
+      </div>
+
+      <button type="submit">Generera uppsagningsbrev</button>
     </form>
 
     <div class="result" id="result">
-      <h2>Resultat</h2>
-      <div class="result-content" id="resultContent"></div>
+      <div class="info-box" id="infoBox"></div>
+
+      <div class="result-section">
+        <h2>Uppsagningsbrev</h2>
+        <div class="letter" id="letterContent"></div>
+        <button class="btn-copy" onclick="copyLetter()">Kopiera brevet</button>
+      </div>
+
+      <div class="result-section">
+        <h2>Checklista vid uppsagning</h2>
+        <ul class="checklist" id="checklist"></ul>
+      </div>
+
+      <div class="warn-box" id="warnBox" style="display:none"></div>
     </div>
   </div>
 
   <script>
+    // LAS uppsagningstider (arbetstagare sager upp sig)
+    function getNoticePeriod(startDate) {
+      const now = new Date();
+      const start = new Date(startDate);
+      const years = (now - start) / (365.25 * 24 * 60 * 60 * 1000);
+      // Arbetstagare: alltid 1 manad enligt LAS 11 section
+      // Men kollektivavtal kan ge langre - vi gar pa LAS-minimum
+      return { months: 1, years: Math.floor(years) };
+    }
+
+    // Arbetsgivare uppsagningstider (for info)
+    function getEmployerNoticePeriod(years) {
+      if (years < 2) return 1;
+      if (years < 4) return 2;
+      if (years < 6) return 3;
+      if (years < 8) return 4;
+      if (years < 10) return 5;
+      return 6;
+    }
+
+    function formatDate(d) {
+      return d.toLocaleDateString('sv-SE', { year: 'numeric', month: 'long', day: 'numeric' });
+    }
+
+    function formatDateShort(d) {
+      return d.toISOString().split('T')[0];
+    }
+
     document.getElementById('mainForm').addEventListener('submit', (e) => {
       e.preventDefault();
-      const result = document.getElementById('result');
-      const content = document.getElementById('resultContent');
-      content.textContent = 'TODO: Implementera logik';
-      result.style.display = 'block';
+
+      const name = document.getElementById('name').value.trim();
+      const employer = document.getElementById('employer').value.trim();
+      const role = document.getElementById('role').value.trim() || 'antalld';
+      const startDate = document.getElementById('startDate').value;
+      const empType = document.getElementById('employmentType').value;
+      const lastDayInput = document.getElementById('lastDay').value;
+      const reason = document.getElementById('reason').value;
+      const extra = document.getElementById('extra').value.trim();
+
+      const { months: noticePeriod, years: yearsEmployed } = getNoticePeriod(startDate);
+      const employerNotice = getEmployerNoticePeriod(yearsEmployed);
+
+      const today = new Date();
+      let lastDay;
+      if (lastDayInput) {
+        lastDay = new Date(lastDayInput);
+      } else {
+        lastDay = new Date(today);
+        if (empType === 'prov') {
+          lastDay.setDate(lastDay.getDate() + 14);
+        } else {
+          lastDay.setMonth(lastDay.getMonth() + noticePeriod);
+        }
+      }
+
+      const todayStr = formatDate(today);
+      const lastDayStr = formatDate(lastDay);
+
+      // Info box
+      const infoBox = document.getElementById('infoBox');
+      let infoHtml = '<h3>Uppsagningsinformation</h3>';
+      infoHtml += '<ul>';
+      infoHtml += '<li>Anstallningstid: ' + yearsEmployed + ' ar</li>';
+      if (empType === 'prov') {
+        infoHtml += '<li>Provanstallning: 14 dagars uppsagningstid</li>';
+      } else {
+        infoHtml += '<li>Din uppsagningstid (LAS): ' + noticePeriod + ' manad</li>';
+        infoHtml += '<li>Arbetsgivarens uppsagningstid om du blivit uppsagd: ' + employerNotice + ' manader</li>';
+      }
+      infoHtml += '<li>Beraknad sista arbetsdag: ' + lastDayStr + '</li>';
+      infoHtml += '</ul>';
+      infoBox.innerHTML = infoHtml;
+
+      // Letter
+      let letter = name + '\n';
+      if (role !== 'antalld') letter += role + '\n';
+      letter += todayStr + '\n\n';
+      letter += 'Till: ' + employer + '\n\n';
+      letter += 'UPPSAGNING\n\n';
+      letter += 'Jag, ' + name;
+      if (role !== 'antalld') letter += ', ' + role + ',';
+      letter += ' sager harmed upp min ';
+
+      if (empType === 'tillsvidare') letter += 'tillsvidareanstallning';
+      else if (empType === 'visstid') letter += 'visstidsanstallning';
+      else letter += 'provanstallning';
+
+      letter += ' hos ' + employer + '.\n\n';
+
+      if (empType === 'prov') {
+        letter += 'Enligt villkoren for provanstallning onskar jag att anstallningen avslutas med 14 dagars uppsagningstid.\n\n';
+      } else {
+        letter += 'Med beaktande av min uppsagningstid pa ' + noticePeriod + ' manad blir min sista arbetsdag den ' + lastDayStr + '.\n\n';
+      }
+
+      letter += 'Min anstallning paborjades den ' + formatDate(new Date(startDate)) + '.\n\n';
+
+      if (extra) {
+        letter += extra + '\n\n';
+      }
+
+      letter += 'Jag onskar en skriftlig bekraftelse pa att min uppsagning har mottagits samt bekraftelse av min sista arbetsdag.\n\n';
+      letter += 'Tack for tiden pa ' + employer + '.\n\n';
+      letter += 'Med vanliga halsningar,\n\n';
+      letter += name + '\n';
+      letter += '________________\n';
+      letter += '(Underskrift)\n\n';
+      letter += 'Datum: ' + todayStr;
+
+      document.getElementById('letterContent').textContent = letter;
+
+      // Checklist
+      const checklist = document.getElementById('checklist');
+      const items = [
+        'Lamna uppsagningen skriftligt (inte bara muntligt)',
+        'Be om skriftlig bekraftelse fran arbetsgivaren',
+        'Kontrollera kollektivavtal for eventuellt langre uppsagningstid',
+        'Rakna ut kvarvarande semesterdagar (betalas ut pa slutlonen)',
+        'Kontrollera om du har konkurrensforbud i anstallningsavtalet',
+        'Begr attest/arbetsgivarintyg fore sista dagen',
+        'Lamna tillbaka nycklar, dator, telefon, passerkort',
+        'Uppdatera kontaktuppgifter for slutlonebesked',
+        'Avregistrera dig fran eventuella foretags-formaner',
+        'Spara viktiga dokument (lonespecifikationer, anstallningsavtal)',
+        'Anmal dig hos Arbetsformedlingen om du inte har nytt jobb'
+      ];
+
+      if (reason === 'nytt_jobb') {
+        items.push('Kontrollera startdatum hos nya arbetsgivaren');
+        items.push('Kontrollera karensdag for sjukforsakring vid byte');
+      }
+      if (reason === 'studier') {
+        items.push('Ansok om studiemedel hos CSN i tid');
+        items.push('Kontrollera om du har ratt till tjanstledighet for studier (studiestodslag)');
+      }
+
+      checklist.innerHTML = items.map(item => '<li>' + item + '</li>').join('');
+
+      // Warnings
+      const warnBox = document.getElementById('warnBox');
+      let warnings = [];
+
+      if (empType === 'visstid') {
+        warnings.push('Visstidsanstallning: kontrollera ditt avtal — visstid kan normalt inte sagas upp i fortid om inte avtalet tillater det.');
+      }
+
+      const daysUntilLastDay = Math.floor((lastDay - today) / (1000 * 60 * 60 * 24));
+      if (empType !== 'prov' && daysUntilLastDay < 28) {
+        warnings.push('Varning: Den onsikade sista arbetsdagen ar kortare an 1 manad fran idag. Kontrollera att detta stammer med din uppsagningstid.');
+      }
+
+      if (warnings.length > 0) {
+        warnBox.innerHTML = '<h3>Viktigt att tanka pa</h3>' + warnings.map(w => '<p>' + w + '</p>').join('');
+        warnBox.style.display = 'block';
+      } else {
+        warnBox.style.display = 'none';
+      }
+
+      document.getElementById('result').style.display = 'block';
+      document.getElementById('result').scrollIntoView({ behavior: 'smooth' });
     });
+
+    function copyLetter() {
+      const text = document.getElementById('letterContent').textContent;
+      navigator.clipboard.writeText(text).then(() => {
+        const btn = document.querySelector('.btn-copy');
+        btn.textContent = 'Kopierat!';
+        setTimeout(() => btn.textContent = 'Kopiera brevet', 2000);
+      });
+    }
   </script>
 </body>
 </html>
